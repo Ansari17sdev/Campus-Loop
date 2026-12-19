@@ -1,0 +1,10 @@
+{
+  "name": "campus-loop",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Campus waste sorting guide with Vercel Functions and Postgres storage",
+  "dependencies": {
+    "pg": "^8.16.3"
+  }
+}

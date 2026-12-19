@@ -1,0 +1,9 @@
+{
+  "regions": ["sin1"],
+  "rewrites": [
+    { "source": "/api/health", "destination": "/api?route=health" },
+    { "source": "/api/bootstrap", "destination": "/api?route=bootstrap" },
+    { "source": "/api/lookup", "destination": "/api?route=lookup" },
+    { "source": "/api/feedback", "destination": "/api?route=feedback" }
+  ]
+}
