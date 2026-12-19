@@ -49,10 +49,15 @@ function showToast(message){
   toastTimer=setTimeout(()=>toast.classList.remove('show'),3600);
 }
 
-function renderItems({animate=false,scrollToResults=false}={}){
+function getVisibleItems(){
   const term=search.value.trim().toLowerCase();
+  return items.filter(item=>(activeFilter==='all'||item.category===activeFilter)&&(!term||`${item.name} ${streamNames[item.stream]||''} ${itemCategories.find(category=>category.id===item.category)?.label||''} ${item.reason} ${(item.keywords||[]).join(' ')}`.toLowerCase().includes(term)));
+}
+
+function renderItems({animate=false,scrollToResults=false}={}){
   renderFilters();
-  const visible=items.filter(item=>(activeFilter==='all'||item.category===activeFilter)&&(!term||`${item.name} ${streamNames[item.stream]||''} ${itemCategories.find(category=>category.id===item.category)?.label||''} ${item.reason} ${(item.keywords||[]).join(' ')}`.toLowerCase().includes(term)));
+  const term=search.value.trim();
+  const visible=getVisibleItems();
   clearButton.classList.toggle('visible',Boolean(search.value));
   const activeCategory=itemCategories.find(category=>category.id===activeFilter);
   const categoryLabel=activeCategory?.label||'all categories';
@@ -79,9 +84,14 @@ function renderFilters(){
     row.dataset.ready='true';
     row.querySelectorAll('.filter').forEach(button=>button.addEventListener('click',()=>{
       activeFilter=button.dataset.filter;
-      selectedId=null;
-      showDefaultAnswer();
-      renderItems({animate:true,scrollToResults:true});
+      const firstMatch=activeFilter==='all'?null:getVisibleItems()[0];
+      if(firstMatch){
+        renderAnswer(firstMatch,{animate:true,scrollToCard:true});
+      }else{
+        selectedId=null;
+        showDefaultAnswer();
+        renderItems({animate:true,scrollToResults:true});
+      }
     }));
   }
   row.querySelectorAll('.filter').forEach(button=>{
@@ -99,12 +109,17 @@ function showDefaultAnswer(){
   answer.innerHTML='<div class="answer-top"><span class="answer-label"><i></i> SORTING CARD</span><span class="answer-number">01</span></div><div class="answer-empty"><div class="answer-illustration">♻</div><h3>Your item, sorted.</h3><p>Select an item to see which bin to use, what to do first, and why.</p><span class="answer-arrow">← Pick an item from the list</span></div>';
 }
 
-function renderAnswer(item){
-  selectedId=item.id;renderItems();
+function renderAnswer(item,{animate=false,scrollToCard=false}={}){
+  selectedId=item.id;renderItems({animate});
   const index=items.findIndex(entry=>entry.id===item.id)+1;
   const streamClass=item.stream==='organics'?'organic':item.stream;
+  answer.classList.remove('answer-change');
   answer.innerHTML=`<div class="answer-top"><span class="answer-label"><i></i> SORTING CARD</span><span class="answer-number">${String(index).padStart(2,'0')}</span></div><div class="answer-filled"><span class="item-emoji" aria-hidden="true">${esc(item.emoji)}</span><h3>${esc(item.name)}</h3><span class="answer-bin ${esc(streamClass)}">${esc(item.bin)}</span><p>${esc(item.reason)}</p><h4>What to do</h4><ol>${(item.steps||[]).map(step=>`<li>${esc(step)}</li>`).join('')}</ol><div class="answer-source">Source: ${esc(item.source)} · verify against local rules</div></div>`;
-  if(window.matchMedia('(max-width: 700px)').matches)answer.scrollIntoView({behavior:'smooth',block:'nearest'});
+  if(animate){void answer.offsetWidth;answer.classList.add('answer-change')}
+  if(scrollToCard||window.matchMedia('(max-width: 700px)').matches){
+    const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    requestAnimationFrame(()=>answer.scrollIntoView({behavior:reducedMotion?'auto':'smooth',block:scrollToCard?'center':'nearest'}));
+  }
 }
 
 function renderUnknown(query){
